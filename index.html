@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Victorian Library Hearth</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23120b07'/%3E%3Cpath d='M16 4c1 6-4 9-4 14a6 6 0 0 0 12 0c0-4-2.5-7-3.5-10-.5 2.5-2 4-3 4 1-2.5.5-5.5-1.5-8z' fill='%23f59e38'/%3E%3Cpath d='M16 14c.8 2.4-1.8 4-1.8 6.2a2.8 2.8 0 0 0 5.6 0c0-2-1.4-3.6-3.8-6.2z' fill='%23ffe49e'/%3E%3C/svg%3E" />
+  <meta name="description" content="A cozy, interactive Victorian library fireplace with rain-streaked leaded-glass windows, procedural Web Audio crackle and distant thunder, and interactive fire poking." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="stage" id="stage">
+    <canvas id="hearth-canvas" aria-label="Interactive Victorian library fireplace. Click or tap the fire to poke it."></canvas>
+
+    <div class="whisper-hint" id="whisper-hint" aria-hidden="true">
+      Click hearth to poke the fire &middot; Sound wakes on interaction
+    </div>
+
+    <nav class="hud" id="hud" aria-label="Fireplace controls">
+      <div class="hud-group">
+        <button class="hud-btn" id="btn-audio" type="button" aria-label="Toggle sound" title="Toggle sound (M)">
+          <svg class="icon icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <label class="slider-wrap volume-wrap" title="Master volume">
+          <span class="sr-only">Volume</span>
+          <input id="volume-slider" type="range" min="0" max="100" value="75" aria-label="Master volume" />
+        </label>
+      </div>
+
+      <div class="hud-divider" aria-hidden="true"></div>
+
+      <div class="hud-group storm-group">
+        <span class="storm-icon" aria-hidden="true" title="Thunderstorm intensity">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path>
+            <polyline points="13 11 9 17 15 17 11 23"></polyline>
+          </svg>
+        </span>
+        <label class="slider-wrap storm-wrap" title="Mix rain streaks and distant thunder into the hearth rumble">
+          <span class="slider-label">Storm</span>
+          <input id="storm-slider" type="range" min="0" max="100" value="42" aria-label="Thunderstorm intensity" />
+          <span class="slider-value" id="storm-value">42%</span>
+        </label>
+      </div>
+
+      <div class="hud-divider" aria-hidden="true"></div>
+
+      <div class="hud-group">
+        <button class="hud-btn hud-btn-poke" id="btn-poke" type="button" aria-label="Poke the fire" title="Poke the fire (Space)">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2.5-1.5-4.5-2-6.5"></path>
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
+          </svg>
+          <span class="btn-text">Poke</span>
+        </button>
+
+        <button class="hud-btn" id="btn-fullscreen" type="button" aria-label="Toggle fullscreen" title="Toggle fullscreen (F)">
+          <svg class="icon icon-fs-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <polyline points="9 21 3 21 3 15"></polyline>
+            <line x1="21" y1="3" x2="14" y2="10"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+          <svg class="icon icon-fs-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="4 14 10 14 10 20"></polyline>
+            <polyline points="20 10 14 10 14 4"></polyline>
+            <line x1="14" y1="10" x2="21" y2="3"></line>
+            <line x1="3" y1="21" x2="10" y2="14"></line>
+          </svg>
+        </button>
+      </div>
+    </nav>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
