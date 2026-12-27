@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Victorian Library Hearth</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23120b07'/%3E%3Cpath d='M16 4c1 6-4 9-4 14a6 6 0 0 0 12 0c0-4-2.5-7-3.5-10-.5 2.5-2 4-3 4 1-2.5.5-5.5-1.5-8z' fill='%23f59e38'/%3E%3Cpath d='M16 14c.8 2.4-1.8 4-1.8 6.2a2.8 2.8 0 0 0 5.6 0c0-2-1.4-3.6-3.8-6.2z' fill='%23ffe49e'/%3E%3C/svg%3E" />
-  <meta name="description" content="A cozy, interactive Victorian library fireplace with rain-streaked leaded-glass windows, procedural Web Audio crackle and distant thunder, and interactive fire poking." />
+  <title>Gothic Art Deco Library Hearth</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d0907'/%3E%3Cpath d='M16 4c1 6-4 9-4 14a6 6 0 0 0 12 0c0-4-2.5-7-3.5-10-.5 2.5-2 4-3 4 1-2.5.5-5.5-1.5-8z' fill='%23e8842c'/%3E%3Cpath d='M16 14c.8 2.4-1.8 4-1.8 6.2a2.8 2.8 0 0 0 5.6 0c0-2-1.4-3.6-3.8-6.2z' fill='%23ffd98a'/%3E%3C/svg%3E" />
+  <meta name="description" content="A moody, interactive Gothic Art Deco library fireplace with towering bookshelves, stormy leaded-glass windows, a ticking grandfather clock, and procedural Web Audio synthesis." />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <main class="stage" id="stage">
-    <canvas id="hearth-canvas" aria-label="Interactive Victorian library fireplace. Click or tap the fire to poke it."></canvas>
+    <canvas id="hearth-canvas" aria-label="Interactive Gothic Art Deco library fireplace with a ticking grandfather clock. Click or tap the fire to poke it."></canvas>
 
     <div class="whisper-hint" id="whisper-hint" aria-hidden="true">
-      Click hearth to poke the fire &middot; Sound wakes on interaction
+      Click hearth to poke the fire &middot; Sound &amp; clock wake on interaction
     </div>
 
     <nav class="hud" id="hud" aria-label="Fireplace controls">
@@ -48,14 +48,21 @@
         </span>
         <label class="slider-wrap storm-wrap" title="Mix rain streaks and distant thunder into the hearth rumble">
           <span class="slider-label">Storm</span>
-          <input id="storm-slider" type="range" min="0" max="100" value="42" aria-label="Thunderstorm intensity" />
-          <span class="slider-value" id="storm-value">42%</span>
+          <input id="storm-slider" type="range" min="0" max="100" value="48" aria-label="Thunderstorm intensity" />
+          <span class="slider-value" id="storm-value">48%</span>
         </label>
       </div>
 
       <div class="hud-divider" aria-hidden="true"></div>
 
       <div class="hud-group">
+        <button class="hud-btn is-active" id="btn-clock" type="button" aria-label="Toggle grandfather clock tick" aria-pressed="true" title="Toggle grandfather clock tick (C)">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+        </button>
+
         <button class="hud-btn hud-btn-poke" id="btn-poke" type="button" aria-label="Poke the fire" title="Poke the fire (Space)">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2c.5 3.5-2 5.5-2 8.5a4 4 0 0 0 8 0c0-2.5-1.5-4.5-2-6.5"></path>

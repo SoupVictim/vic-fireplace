@@ -1,8 +1,8 @@
 /**
- * Procedural Web Audio synthesizer for the Victorian Library Hearth.
+ * Procedural Web Audio synthesizer for the Gothic Art Deco Library Hearth.
  * Zero external audio files — synthesizes hearth rumble, fire crackles,
- * wood pops, rain streaks on leaded glass, distant rolling thunder, and
- * interactive fire-poking sounds in real time.
+ * wood pops, rain streaks on leaded glass, distant rolling thunder,
+ * interactive fire-poking sounds, and a resonant mechanical grandfather clock tick-tock.
  */
 class HearthAudioEngine {
   constructor() {
@@ -19,8 +19,9 @@ class HearthAudioEngine {
 
     this.enabled = false;
     this.userMuted = false;
+    this.clockEnabled = true;
     this.volume = 0.75;
-    this.storm = 0.42;
+    this.storm = 0.48;
 
     this.crackleTimer = null;
     this.dropTimer = null;
@@ -33,7 +34,6 @@ class HearthAudioEngine {
 
     this.ctx = new AudioCtx();
 
-    // Master output with gentle warm compression
     const compressor = this.ctx.createDynamicsCompressor();
     compressor.threshold.value = -16;
     compressor.knee.value = 20;
@@ -46,7 +46,6 @@ class HearthAudioEngine {
     this.masterGain.connect(compressor);
     compressor.connect(this.ctx.destination);
 
-    // Pre-generate 4-second looping white & brown noise buffers
     this.noiseBuffer = this._createWhiteNoiseBuffer(4);
     this.brownBuffer = this._createBrownNoiseBuffer(4);
 
@@ -89,27 +88,24 @@ class HearthAudioEngine {
   }
 
   _setupHearthRumble() {
-    // Deep warm chimney & flame roar
     const rumbleSrc = this.ctx.createBufferSource();
     rumbleSrc.buffer = this.brownBuffer;
     rumbleSrc.loop = true;
 
     const rumbleLP = this.ctx.createBiquadFilter();
     rumbleLP.type = "lowpass";
-    rumbleLP.frequency.value = 145;
-    rumbleLP.Q.value = 0.8;
+    rumbleLP.frequency.value = 140;
+    rumbleLP.Q.value = 0.85;
 
-    // Gentle breathing LFO on filter cutoff
     const lfo = this.ctx.createOscillator();
     lfo.type = "sine";
-    lfo.frequency.value = 0.23;
+    lfo.frequency.value = 0.21;
     const lfoDepth = this.ctx.createGain();
-    lfoDepth.gain.value = 34;
+    lfoDepth.gain.value = 32;
     lfo.connect(lfoDepth);
     lfoDepth.connect(rumbleLP.frequency);
     lfo.start();
 
-    // Soft mid-flame flutter
     const flutterSrc = this.ctx.createBufferSource();
     flutterSrc.buffer = this.brownBuffer;
     flutterSrc.loop = true;
@@ -117,14 +113,14 @@ class HearthAudioEngine {
 
     const flutterBP = this.ctx.createBiquadFilter();
     flutterBP.type = "bandpass";
-    flutterBP.frequency.value = 320;
+    flutterBP.frequency.value = 310;
     flutterBP.Q.value = 0.9;
 
     const flutterGain = this.ctx.createGain();
-    flutterGain.gain.value = 0.14;
+    flutterGain.gain.value = 0.13;
 
     this.hearthGain = this.ctx.createGain();
-    this.hearthGain.gain.value = 0.58;
+    this.hearthGain.gain.value = 0.56;
 
     rumbleSrc.connect(rumbleLP);
     rumbleLP.connect(this.hearthGain);
@@ -140,14 +136,13 @@ class HearthAudioEngine {
   }
 
   _setupRainAndWind() {
-    // Rain streaks on leaded glass (warm muffled body)
     const rainSrc = this.ctx.createBufferSource();
     rainSrc.buffer = this.noiseBuffer;
     rainSrc.loop = true;
 
     const rainBP = this.ctx.createBiquadFilter();
     rainBP.type = "bandpass";
-    rainBP.frequency.value = 1150;
+    rainBP.frequency.value = 1100;
     rainBP.Q.value = 0.65;
 
     this.rainGain = this.ctx.createGain();
@@ -158,14 +153,13 @@ class HearthAudioEngine {
     this.rainGain.connect(this.masterGain);
     rainSrc.start();
 
-    // High-frequency glass hiss / pelting rain at stronger storm levels
     const rainHighSrc = this.ctx.createBufferSource();
     rainHighSrc.buffer = this.noiseBuffer;
     rainHighSrc.loop = true;
 
     const rainHP = this.ctx.createBiquadFilter();
     rainHP.type = "bandpass";
-    rainHP.frequency.value = 4200;
+    rainHP.frequency.value = 4100;
     rainHP.Q.value = 0.9;
 
     this.rainHighGain = this.ctx.createGain();
@@ -176,21 +170,20 @@ class HearthAudioEngine {
     this.rainHighGain.connect(this.masterGain);
     rainHighSrc.start();
 
-    // Distant library-window storm wind moan
     const windSrc = this.ctx.createBufferSource();
     windSrc.buffer = this.brownBuffer;
     windSrc.loop = true;
 
     const windBP = this.ctx.createBiquadFilter();
     windBP.type = "bandpass";
-    windBP.frequency.value = 240;
+    windBP.frequency.value = 230;
     windBP.Q.value = 2.6;
 
     const windLfo = this.ctx.createOscillator();
     windLfo.type = "sine";
-    windLfo.frequency.value = 0.11;
+    windLfo.frequency.value = 0.1;
     const windLfoGain = this.ctx.createGain();
-    windLfoGain.gain.value = 95;
+    windLfoGain.gain.value = 90;
     windLfo.connect(windLfoGain);
     windLfoGain.connect(windBP.frequency);
     windLfo.start();
@@ -247,6 +240,10 @@ class HearthAudioEngine {
     return this.enable(true);
   }
 
+  setClockEnabled(on) {
+    this.clockEnabled = Boolean(on);
+  }
+
   setVolume(norm) {
     this.volume = Math.max(0, Math.min(1, norm));
     if (this.ctx && this.masterGain && this.enabled) {
@@ -266,7 +263,6 @@ class HearthAudioEngine {
     const now = this.ctx.currentTime;
     const s = this.storm;
 
-    // Rain audible softly even at low levels, fuller at high storm
     const rainBody = s <= 0.01 ? 0 : 0.025 + Math.pow(s, 1.15) * 0.22;
     const rainHigh = s <= 0.05 ? 0 : Math.pow(s, 1.6) * 0.09;
     const windAmt = s <= 0.15 ? 0 : Math.pow((s - 0.15) / 0.85, 1.4) * 0.14;
@@ -286,7 +282,6 @@ class HearthAudioEngine {
         } else if (r < 0.94) {
           this._playWoodPop(0.4 + Math.random() * 0.6);
         } else {
-          // Occasional double crackle burst
           this._playCrackle(0.8);
           setTimeout(() => this._playCrackle(0.55), 35 + Math.random() * 50);
         }
@@ -383,10 +378,73 @@ class HearthAudioEngine {
   }
 
   /**
-   * Synthesizes a distant rolling thunderclap synchronized with lightning.
-   * @param {number} strength 0.2..1.0
-   * @param {number} delaySec acoustic delay after lightning flash
+   * Synthesizes a heavy, warm antique grandfather clock tick or tock,
+   * synchronized with the swinging pendulum in the library.
+   * @param {boolean} isTick true for "tick" (higher), false for "tock" (deeper)
    */
+  triggerClockBeat(isTick) {
+    if (!this.enabled || !this.clockEnabled || !this.ctx || this.ctx.state !== "running") {
+      return;
+    }
+
+    const now = this.ctx.currentTime;
+
+    // 1. Crisp mechanical escapement click
+    const clickSrc = this.ctx.createBufferSource();
+    clickSrc.buffer = this.noiseBuffer;
+
+    const clickBP = this.ctx.createBiquadFilter();
+    clickBP.type = "bandpass";
+    clickBP.frequency.value = isTick ? 1480 : 1140;
+    clickBP.Q.value = 3.2;
+
+    const clickGain = this.ctx.createGain();
+    clickGain.gain.setValueAtTime(0.0001, now);
+    clickGain.gain.exponentialRampToValueAtTime(isTick ? 0.115 : 0.095, now + 0.0016);
+    clickGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+
+    // Subtle stereo panning slightly right where the grandfather clock stands
+    const pan = this.ctx.createStereoPanner ? this.ctx.createStereoPanner() : null;
+    if (pan) pan.pan.value = 0.34;
+
+    clickSrc.connect(clickBP);
+    clickBP.connect(clickGain);
+    if (pan) {
+      clickGain.connect(pan);
+      pan.connect(this.masterGain);
+    } else {
+      clickGain.connect(this.masterGain);
+    }
+    clickSrc.start(now, Math.random() * 3.0, 0.03);
+
+    // 2. Hollow dark-mahogany clock case resonance
+    const bodyOsc = this.ctx.createOscillator();
+    bodyOsc.type = "triangle";
+    const baseFreq = isTick ? 215 : 178;
+    bodyOsc.frequency.setValueAtTime(baseFreq, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(baseFreq * 0.62, now + 0.045);
+
+    const bodyLP = this.ctx.createBiquadFilter();
+    bodyLP.type = "lowpass";
+    bodyLP.frequency.value = 460;
+
+    const bodyGain = this.ctx.createGain();
+    bodyGain.gain.setValueAtTime(0.0001, now);
+    bodyGain.gain.exponentialRampToValueAtTime(isTick ? 0.068 : 0.078, now + 0.0025);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.052);
+
+    bodyOsc.connect(bodyLP);
+    bodyLP.connect(bodyGain);
+    if (pan) {
+      bodyGain.connect(pan);
+    } else {
+      bodyGain.connect(this.masterGain);
+    }
+
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.06);
+  }
+
   triggerThunder(strength = 0.7, delaySec = 0.65) {
     if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
     if (this.storm < 0.08) return;
@@ -394,11 +452,10 @@ class HearthAudioEngine {
     const start = this.ctx.currentTime + delaySec;
     const scaled = strength * (0.35 + this.storm * 0.85);
 
-    // 3 overlapping low-frequency rumble waves for rolling hill-echo realism
     const waves = [
-      { offset: 0.0, dur: 2.8, freq: 115, gain: 0.55 * scaled },
-      { offset: 0.55, dur: 3.4, freq: 82, gain: 0.42 * scaled },
-      { offset: 1.35, dur: 4.1, freq: 58, gain: 0.28 * scaled },
+      { offset: 0.0, dur: 2.9, freq: 112, gain: 0.56 * scaled },
+      { offset: 0.58, dur: 3.5, freq: 80, gain: 0.42 * scaled },
+      { offset: 1.4, dur: 4.2, freq: 56, gain: 0.28 * scaled },
     ];
 
     for (const w of waves) {
@@ -426,19 +483,14 @@ class HearthAudioEngine {
     }
   }
 
-  /**
-   * Interactive poke sound: log shift thud, soft iron clink, updraft whoosh,
-   * and a lively burst of crackling embers.
-   */
   triggerPoke() {
     if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
     const now = this.ctx.currentTime;
 
-    // 1. Hollow log shift thud
     const thud = this.ctx.createOscillator();
     thud.type = "triangle";
-    thud.frequency.setValueAtTime(145, now);
-    thud.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+    thud.frequency.setValueAtTime(140, now);
+    thud.frequency.exponentialRampToValueAtTime(46, now + 0.14);
 
     const thudGain = this.ctx.createGain();
     thudGain.gain.setValueAtTime(0.0001, now);
@@ -450,15 +502,14 @@ class HearthAudioEngine {
     thud.start(now);
     thud.stop(now + 0.18);
 
-    // 2. Subtle brass/iron poker clink
     const clink = this.ctx.createOscillator();
     clink.type = "sine";
-    clink.frequency.setValueAtTime(1680 + Math.random() * 240, now);
-    clink.frequency.exponentialRampToValueAtTime(1240, now + 0.08);
+    clink.frequency.setValueAtTime(1580 + Math.random() * 220, now);
+    clink.frequency.exponentialRampToValueAtTime(1180, now + 0.08);
 
     const clinkGain = this.ctx.createGain();
     clinkGain.gain.setValueAtTime(0.0001, now);
-    clinkGain.gain.exponentialRampToValueAtTime(0.055, now + 0.003);
+    clinkGain.gain.exponentialRampToValueAtTime(0.05, now + 0.003);
     clinkGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
 
     clink.connect(clinkGain);
@@ -466,14 +517,13 @@ class HearthAudioEngine {
     clink.start(now);
     clink.stop(now + 0.1);
 
-    // 3. Flame flare whoosh
     const whoosh = this.ctx.createBufferSource();
     whoosh.buffer = this.brownBuffer;
     const wFilter = this.ctx.createBiquadFilter();
     wFilter.type = "bandpass";
-    wFilter.frequency.setValueAtTime(180, now);
-    wFilter.frequency.exponentialRampToValueAtTime(440, now + 0.18);
-    wFilter.frequency.exponentialRampToValueAtTime(140, now + 0.65);
+    wFilter.frequency.setValueAtTime(170, now);
+    wFilter.frequency.exponentialRampToValueAtTime(420, now + 0.18);
+    wFilter.frequency.exponentialRampToValueAtTime(135, now + 0.65);
     wFilter.Q.value = 0.8;
 
     const wGain = this.ctx.createGain();
@@ -486,7 +536,6 @@ class HearthAudioEngine {
     wGain.connect(this.masterGain);
     whoosh.start(now, Math.random() * 2.0, 0.75);
 
-    // 4. Rapid shower of ember crackles & wood pops
     const count = 8 + Math.floor(Math.random() * 6);
     for (let i = 0; i < count; i++) {
       const delay = 25 + i * 38 + Math.random() * 65;
